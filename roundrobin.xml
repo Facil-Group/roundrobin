@@ -31,6 +31,11 @@
     <versions>
         <!-- GLPI 12.x (GLPI-12 branch) -->
         <version>
+            <num>3.1.0</num>
+            <compatibility>~12.0</compatibility>
+            <download_url>https://github.com/Facil-Group/roundrobin/releases/download/3.1.0/roundrobin-3.1.0.tar.gz</download_url>
+        </version>
+        <version>
             <num>3.0.0</num>
             <compatibility>~12.0</compatibility>
             <download_url>https://github.com/initiativa/roundrobin/releases/download/3.0.0/roundrobin-3.0.0.tar.gz</download_url>

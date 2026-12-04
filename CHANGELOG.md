@@ -1,5 +1,12 @@
 # Changelog - RoundRobin Plugin
 
+## [3.1.0] - 2026-12-04 (Facil-Group fork)
+
+### Added
+- `roundrobin_filter_members` hook: other plugins can restrict the members eligible for assignment (see README).
+- `PluginRoundRobinRotation::pickNextIndex()`: the group rotation index is kept over the full member list and skips ineligible members; nobody eligible means no assignee.
+- PHPUnit tests for the rotation helper (`composer test`).
+
 ## [3.0.0] - 2026-11-10
 
 ### Highlights

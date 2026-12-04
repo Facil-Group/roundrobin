@@ -33,6 +33,7 @@ require_once __DIR__ . '/inc/logger.class.php';
 require_once __DIR__ . '/inc/config.class.php';
 require_once __DIR__ . '/inc/RRAssignmentsEntity.class.php';
 require_once __DIR__ . '/inc/IHookItemHandler.php';
+require_once __DIR__ . '/inc/rotation.class.php';
 require_once __DIR__ . '/inc/TicketHookHandler.class.php';
 require_once __DIR__ . '/inc/ITILCategoryHookHandler.class.php';
 
