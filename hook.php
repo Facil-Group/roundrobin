@@ -33,6 +33,7 @@ require_once __DIR__ . '/inc/logger.class.php';
 require_once __DIR__ . '/inc/config.class.php';
 require_once __DIR__ . '/inc/RRAssignmentsEntity.class.php';
 require_once __DIR__ . '/inc/IHookItemHandler.php';
+require_once __DIR__ . '/inc/rotation.class.php';
 require_once __DIR__ . '/inc/TicketHookHandler.class.php';
 require_once __DIR__ . '/inc/ITILCategoryHookHandler.class.php';
 
@@ -48,7 +49,7 @@ function plugin_roundrobin_getHookHandlers() {
 }
 
 /**
- * Merge RoundRobin assignee into Ticket input (GLPI 11 `_actors`).
+ * Merge RoundRobin assignee into Ticket input (GLPI `_actors`).
  *
  * @param array<string,mixed> $input
  * @param array{user_id:int, group_id:int|null} $assignmentData
@@ -221,26 +222,11 @@ function plugin_roundrobin_uninstall() {
  */
 
 /**
- * pre item add - GLPI 11 compatible
+ * pre item add - GLPI 12 compatible
  * Uses _actors array for ticket assignment
  */
 function plugin_roundrobin_hook_pre_item_add_handler(CommonDBTM $item) {
-    PluginRoundRobinLogger::addDebug(__FUNCTION__ . " - pre add item.");
-    if ($item->getType() !== 'Ticket') {
-        return true;
-    }
-
-    $categoryId = isset($item->input['itilcategories_id']) ? $item->input['itilcategories_id'] : null;
-    if ($categoryId !== null && $categoryId > 0) {
-        $handler = new PluginRoundRobinTicketHookHandler();
-        $assignmentData = $handler->findUserIdToAssign($categoryId, true);
-        
-        if ($assignmentData !== null) {
-            $item->input = plugin_roundrobin_merge_rr_into_ticket_input($item->input, $assignmentData);
-            PluginRoundRobinLogger::addDebug(__FUNCTION__ . " - assigned user: " . $assignmentData['user_id']);
-        }
-    }
-
+    // Ya no se registra (ver PluginRoundRobinConfig): la asignacion la hace solo item_add.
     return true;
 }
 

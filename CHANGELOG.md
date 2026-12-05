@@ -1,5 +1,27 @@
 # Changelog - RoundRobin Plugin
 
+## [3.1.0] - 2026-12-04 (Facil-Group fork)
+
+### Added
+- `roundrobin_filter_members` hook: other plugins can restrict the members eligible for assignment (see README).
+- `PluginRoundRobinRotation::pickNextIndex()`: the group rotation index is kept over the full member list and skips ineligible members; nobody eligible means no assignee.
+- PHPUnit tests for the rotation helper (`composer test`).
+
+### Fixed
+- Each new ticket advanced the rotation twice: the assignee set in `pre_item_add` is discarded by GLPI 12 and `item_add` picked again. With an even number of eligible members, half of them never got tickets. Assignment now happens only in `item_add`.
+
+## [3.0.0] - 2026-11-10
+
+### Highlights
+- **GLPI 12 compatibility:** Plugin requires GLPI 12.0.x and PHP ≥ 8.3.
+- **CSRF:** Removed token-based CSRF fields/helpers (GLPI 12 uses browser-native request validation).
+- **Database API:** Replaced removed `DBmysql::doQueryOrDie()` calls with `DBmysql::doQuery()`.
+- **Plugin URLs:** Setup menu no longer uses removed `Plugin::getWebDir()`; links use `/plugins/roundrobin/...`.
+
+### Requirements
+- GLPI: 12.0.0 to 12.0.99
+- PHP: 8.3+
+
 ## [2.3.1] - 2026-07-19
 
 ### Fixes

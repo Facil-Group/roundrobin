@@ -29,6 +29,7 @@
  */
 
 // Dependencies are loaded by hook.php
+require_once __DIR__ . '/rotation.class.php';
 
 class PluginRoundRobinTicketHookHandler extends CommonDBTM implements IPluginRoundRobinHookItemHandler {
 
@@ -49,7 +50,7 @@ class PluginRoundRobinTicketHookHandler extends CommonDBTM implements IPluginRou
         }
         PluginRoundRobinLogger::addDebug(__METHOD__ . " - TicketId: " . $this->getTicketId($item));
         PluginRoundRobinLogger::addDebug(__METHOD__ . " - CategoryId: " . $this->getTicketCategory($item));
-        // In GLPI 11, assignment is done via _actors in pre_item_add hook
+        // Assignment is done in the item_add hook (plugin_roundrobin_assign_ticket_direct)
         // This method is kept for compatibility but assignment already happened
     }
 
@@ -62,7 +63,7 @@ class PluginRoundRobinTicketHookHandler extends CommonDBTM implements IPluginRou
     }
 
     /**
-     * Get group members for a category - GLPI 11 compatible using DB->request()
+     * Get group members for a category using DB->request()
      */
     public function getGroupsUsersByCategory($categoryId) {
         // Get category group
@@ -130,8 +131,47 @@ class PluginRoundRobinTicketHookHandler extends CommonDBTM implements IPluginRou
     }
 
     /**
-     * Find user to assign for a category - returns array with user_id and optionally group_id
-     * GLPI 11 compatible - returns data for _actors array
+     * Let other plugins filter the members eligible for assignment.
+     * Hook: $PLUGIN_HOOKS['roundrobin_filter_members'][<plugin>] = callable(array $params): array
+     * $params = ['members' => rows from getGroupsUsersByCategory(), 'itilcategories_id' => int, 'groups_id' => int]
+     *
+     * @return array filtered member rows (same shape as getGroupsUsersByCategory)
+     */
+    public function applyMemberFilters(array $members, int $categoryId, int $groupId): array {
+        global $PLUGIN_HOOKS;
+
+        $params = ['members' => $members, 'itilcategories_id' => $categoryId, 'groups_id' => $groupId];
+        if (!isset($PLUGIN_HOOKS['roundrobin_filter_members']) || !is_array($PLUGIN_HOOKS['roundrobin_filter_members'])) {
+            return $members;
+        }
+        foreach ($PLUGIN_HOOKS['roundrobin_filter_members'] as $pluginKey => $callable) {
+            if (!Plugin::isPluginActive($pluginKey)) {
+                continue;
+            }
+            try {
+                // The callback usually lives in the plugin's hook.php, which GLPI only includes on demand
+                // (same as Plugin::doHookFunction()). Without this, CLI/cron ticket creation would skip the filter.
+                Plugin::includeHook($pluginKey);
+                if (!is_callable($callable)) {
+                    PluginRoundRobinLogger::addWarning(__METHOD__ . ' - filter from plugin ' . $pluginKey . ' is not callable, ignored');
+                    continue;
+                }
+                $result = call_user_func($callable, $params);
+                if (is_array($result) && isset($result['members']) && is_array($result['members'])) {
+                    $params['members'] = $result['members'];
+                }
+            } catch (\Throwable $e) {
+                PluginRoundRobinLogger::addError(__METHOD__ . ' - filter from plugin ' . $pluginKey . ' failed: ' . $e->getMessage());
+            }
+        }
+        PluginRoundRobinLogger::addDebug(__METHOD__ . ' - eligible members after filters: ' . count($params['members']) . '/' . count($members));
+        return $params['members'];
+    }
+
+    /**
+     * Find user to assign for a category - returns array with user_id and optionally group_id.
+     * Members excluded by roundrobin_filter_members are skipped; null when nobody is eligible.
+     * Returns data for the ticket `_actors` array
      * 
      * @param int $itilcategoriesId
      * @param bool $storeChoice Whether to update the last assignment index
@@ -158,17 +198,18 @@ class PluginRoundRobinTicketHookHandler extends CommonDBTM implements IPluginRou
             return null;
         }
         
-        // Group-level rotation index (shared between categories that target the same group)
+        // Group-level rotation index (shared between categories that target the same group).
+        // The index is kept over the FULL member list; members filtered out by other plugins
+        // (hook roundrobin_filter_members) are skipped without shifting the turn of the others.
         $lastAssignmentIndex = $this->rrAssignmentsEntity->getLastGroupAssignmentIndex((int)$groupIdForCategory);
-        $newAssignmentIndex = $lastAssignmentIndex !== null ? ($lastAssignmentIndex + 1) : 0;
-        /**
-         * round robin
-         */
-        if ($newAssignmentIndex > (count($categoryGroupMembers) - 1)) {
-            $newAssignmentIndex = $newAssignmentIndex % count($categoryGroupMembers);
-            if ($newAssignmentIndex > (count($categoryGroupMembers) - 1)) {
-                $newAssignmentIndex = 0;
-            }
+        $eligible    = $this->applyMemberFilters($categoryGroupMembers, $itilcategoriesId, (int)$groupIdForCategory);
+        $eligibleIds = array_map(static fn(array $m): int => (int) $m['UserId'], $eligible);
+
+        $last = $lastAssignmentIndex === null ? null : (int) $lastAssignmentIndex;
+        $newAssignmentIndex = PluginRoundRobinRotation::pickNextIndex($last, $categoryGroupMembers, $eligibleIds);
+        if ($newAssignmentIndex === null) {
+            PluginRoundRobinLogger::addDebug(__FUNCTION__ . ' - no eligible member for category ' . $itilcategoriesId . ', ticket left unassigned');
+            return null;
         }
 
         if ($storeChoice) {
