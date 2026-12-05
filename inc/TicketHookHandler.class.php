@@ -50,7 +50,7 @@ class PluginRoundRobinTicketHookHandler extends CommonDBTM implements IPluginRou
         }
         PluginRoundRobinLogger::addDebug(__METHOD__ . " - TicketId: " . $this->getTicketId($item));
         PluginRoundRobinLogger::addDebug(__METHOD__ . " - CategoryId: " . $this->getTicketCategory($item));
-        // Assignment is done via _actors in pre_item_add hook
+        // Assignment is done in the item_add hook (plugin_roundrobin_assign_ticket_direct)
         // This method is kept for compatibility but assignment already happened
     }
 

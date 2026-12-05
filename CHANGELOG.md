@@ -7,6 +7,9 @@
 - `PluginRoundRobinRotation::pickNextIndex()`: the group rotation index is kept over the full member list and skips ineligible members; nobody eligible means no assignee.
 - PHPUnit tests for the rotation helper (`composer test`).
 
+### Fixed
+- Each new ticket advanced the rotation twice: the assignee set in `pre_item_add` is discarded by GLPI 12 and `item_add` picked again. With an even number of eligible members, half of them never got tickets. Assignment now happens only in `item_add`.
+
 ## [3.0.0] - 2026-11-10
 
 ### Highlights

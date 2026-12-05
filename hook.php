@@ -226,22 +226,7 @@ function plugin_roundrobin_uninstall() {
  * Uses _actors array for ticket assignment
  */
 function plugin_roundrobin_hook_pre_item_add_handler(CommonDBTM $item) {
-    PluginRoundRobinLogger::addDebug(__FUNCTION__ . " - pre add item.");
-    if ($item->getType() !== 'Ticket') {
-        return true;
-    }
-
-    $categoryId = isset($item->input['itilcategories_id']) ? $item->input['itilcategories_id'] : null;
-    if ($categoryId !== null && $categoryId > 0) {
-        $handler = new PluginRoundRobinTicketHookHandler();
-        $assignmentData = $handler->findUserIdToAssign($categoryId, true);
-        
-        if ($assignmentData !== null) {
-            $item->input = plugin_roundrobin_merge_rr_into_ticket_input($item->input, $assignmentData);
-            PluginRoundRobinLogger::addDebug(__FUNCTION__ . " - assigned user: " . $assignmentData['user_id']);
-        }
-    }
-
+    // Ya no se registra (ver PluginRoundRobinConfig): la asignacion la hace solo item_add.
     return true;
 }
 

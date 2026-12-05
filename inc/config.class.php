@@ -57,9 +57,8 @@ class PluginRoundRobinConfig {
         /**
          * hooks declarations
          */
-        $PLUGIN_HOOKS['pre_item_add'][self::$PLUGIN_ROUNDROBIN_CODE] = [
-            'Ticket' => 'plugin_roundrobin_hook_pre_item_add_handler'
-        ];
+        // Sin pre_item_add: en GLPI 12 el tecnico puesto en _actors antes del alta se descarta y item_add volvia a
+        // elegir, asi que cada ticket avanzaba la rotacion dos lugares. Solo item_add asigna (formulario y correo).
 
         $PLUGIN_HOOKS['item_add'][self::$PLUGIN_ROUNDROBIN_CODE] = [
             'Ticket' => 'plugin_roundrobin_hook_item_add_handler',
