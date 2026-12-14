@@ -1,0 +1,19 @@
+# Dependabot de Facil-Group: solo correcciones de seguridad (open-pull-requests-limit 0
+# frena las de versión), agrupadas en un PR por semana y asignadas al responsable.
+version: 2
+updates:
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 0  # solo actualizaciones de seguridad
+    assignees:  # responsable de atender las vulnerabilidades
+      - "luigi-facilgroup"
+    groups:
+      seguridad:
+        applies-to: security-updates
+        patterns: ["*"]
+    labels:
+      - "dependencies"
