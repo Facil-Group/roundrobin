@@ -33,7 +33,7 @@ class PluginRoundRobinConfig {
     public static $PLUGIN_ROUNDROBIN_ENV = 'production';
     public static $PLUGIN_ROUNDROBIN_NAME = 'RoundRobin';
     public static $PLUGIN_ROUNDROBIN_CODE = 'roundrobin';
-    public static $PLUGIN_ROUNDROBIN_VERSION = '3.1.0';
+    public static $PLUGIN_ROUNDROBIN_VERSION = '3.2.0';
     public static $PLUGIN_ROUNDROBIN_AUTHOR = '<a href="https://www.initiativa.it/glpi.php" target="_blank">initiativa s.r.l.</a>';
     public static $PLUGIN_ROUNDROBIN_LICENSE = 'GPLv3';
     public static $PLUGIN_ROUNDROBIN_HOME_PAGE = 'https://github.com/initiativa/roundrobin/';
@@ -63,6 +63,17 @@ class PluginRoundRobinConfig {
         $PLUGIN_HOOKS['item_add'][self::$PLUGIN_ROUNDROBIN_CODE] = [
             'Ticket' => 'plugin_roundrobin_hook_item_add_handler',
             'ITILCategory' => 'plugin_roundrobin_hook_itil_item_add_handler',
+            'ITILFollowup' => 'plugin_roundrobin_hook_respuesta_handler',
+            'ITILSolution' => 'plugin_roundrobin_hook_respuesta_handler',
+        ];
+
+        // Estado "Nuevo" hasta la primera respuesta (inc/atencion.class.php). pre_item_add solo guarda
+        // el estado pedido; no asigna.
+        $PLUGIN_HOOKS['pre_item_add'][self::$PLUGIN_ROUNDROBIN_CODE] = [
+            'Ticket' => 'plugin_roundrobin_hook_ticket_pre_add_estado',
+        ];
+        $PLUGIN_HOOKS['post_prepareadd'][self::$PLUGIN_ROUNDROBIN_CODE] = [
+            'Ticket' => 'plugin_roundrobin_hook_ticket_post_prepareadd_estado',
         ];
 
         $PLUGIN_HOOKS['pre_item_update'][self::$PLUGIN_ROUNDROBIN_CODE] = [
