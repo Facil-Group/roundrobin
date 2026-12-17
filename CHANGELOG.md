@@ -1,5 +1,11 @@
 # Changelog - RoundRobin Plugin
 
+## [3.2.0] - 2026-12-17 (Facil-Group fork)
+
+### Changed
+- A ticket stays in "New" when it gets an assignee (round robin, business rules or the form). It moves to "Processing (assigned)" when a user who is not a requester posts the first public followup. An explicit status change is kept.
+- "Take into account" (date and delay) is set only by the first public followup or solution from a user who is not a requester, so the delay is the time to the first answer. GLPI no longer sets it on assignment or on other updates.
+
 ## [3.1.0] - 2026-12-04 (Facil-Group fork)
 
 ### Added

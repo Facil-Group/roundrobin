@@ -32,6 +32,7 @@
 require_once __DIR__ . '/inc/logger.class.php';
 require_once __DIR__ . '/inc/config.class.php';
 require_once __DIR__ . '/inc/RRAssignmentsEntity.class.php';
+require_once __DIR__ . '/inc/atencion.class.php';
 require_once __DIR__ . '/inc/IHookItemHandler.php';
 require_once __DIR__ . '/inc/rotation.class.php';
 require_once __DIR__ . '/inc/TicketHookHandler.class.php';
@@ -121,6 +122,7 @@ function plugin_roundrobin_assign_ticket_direct(int $ticketId, int $categoryId):
         'users_id'         => (int) $assignmentData['user_id'],
         'type'             => $assignType,
         'use_notification' => 1,
+        '_do_not_compute_takeintoaccount' => true,
     ]);
     if (!$added) {
         PluginRoundRobinLogger::addError(__FUNCTION__ . ' - failed to add assignee to ticket #' . $ticketId);
@@ -138,13 +140,7 @@ function plugin_roundrobin_assign_ticket_direct(int $ticketId, int $categoryId):
         ]);
     }
 
-    // Move the ticket out of "New" if GLPI did not recompute the status itself
-    if ($ticket->getFromDB($ticketId) && (int) $ticket->fields['status'] === Ticket::INCOMING) {
-        $ticket->update([
-            'id'     => $ticketId,
-            'status' => Ticket::ASSIGNED,
-        ]);
-    }
+    // El ticket se queda en "Nuevo": pasa a "En curso" con la primera respuesta (PluginRoundRobinAtencion).
 
     PluginRoundRobinLogger::addDebug(
         __FUNCTION__ . ' - assigned user ' . $assignmentData['user_id'] . ' to ticket #' . $ticketId
@@ -248,6 +244,19 @@ function plugin_roundrobin_hook_item_add_handler(CommonDBTM $item) {
     return $item;
 }
 
+function plugin_roundrobin_hook_ticket_pre_add_estado(CommonDBTM $item) {
+    PluginRoundRobinAtencion::preAdd($item);
+}
+
+function plugin_roundrobin_hook_ticket_post_prepareadd_estado(CommonDBTM $item) {
+    PluginRoundRobinAtencion::postPrepareAdd($item);
+}
+
+function plugin_roundrobin_hook_respuesta_handler(CommonDBTM $item) {
+    PluginRoundRobinAtencion::respuesta($item);
+    return $item;
+}
+
 function plugin_roundrobin_hook_itil_item_add_handler(ITILCategory $category) {
     PluginRoundRobinLogger::addDebug(
         __FUNCTION__ . ' - ITILCategory id=' . (int) ($category->fields['id'] ?? 0)
@@ -267,6 +276,7 @@ function plugin_roundrobin_hook_pre_item_update_handler(CommonDBTM $item) {
     if ($item->getType() !== 'Ticket') {
         return;
     }
+    PluginRoundRobinAtencion::preUpdate($item);
     if (!isset($item->input['itilcategories_id'])) {
         return;
     }
